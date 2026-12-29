@@ -668,9 +668,10 @@ class GutenbergDublinCore(DublinCore):
         ## first strip markup, leaving only text
 
         for body in xpath(parser.xhtml, "//xhtml:body"):
-            self.load_from_pgheader(lxml.etree.tostring(body,
-                                                          encoding = six.text_type,
-                                                          method = 'text'))
+            text = lxml.etree.tostring(body, encoding=six.text_type, method='text')
+            # A line of prose starting with "Language:" can look like a header.
+            has_language = any(lang.id for lang in self.languages)
+            self.load_from_pgheader(text, read_languages=not has_language)
 
 
     def load_from_rstheader(self, data):
@@ -750,10 +751,10 @@ class GutenbergDublinCore(DublinCore):
         return True
 
 
-    def load_from_pgheader(self, data):
+    def load_from_pgheader(self, data, *, read_languages=True):
         """ Load DublinCore from Project Gutenberg ebook file.
 
-        When a parser is supplied, data from the parser is used
+        Set read_languages=False when the document already declares its language.
 
         """
 
@@ -825,7 +826,8 @@ class GutenbergDublinCore(DublinCore):
 
 
         def handle_languages(self, dummy_prefix, text):
-            handle_dc_languages(self, text)
+            if read_languages:
+                handle_dc_languages(self, text)
 
 
         def handle_subject(self, dummy_prefix, suffix):
