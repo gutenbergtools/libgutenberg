@@ -170,8 +170,12 @@ class language_map(object):
 
     @classmethod
     def get(cls, code, default=''):
+        """Look up a language code with an optional ISO 15924 script subtag."""
         lang = None
         if not code:
+            return default
+        code, separator, script = code.partition('-')
+        if separator and not pycountry.scripts.get(alpha_4=script):
             return default
         if len(code) == 2:
             lang = pycountry.languages.get(alpha_2=code)
